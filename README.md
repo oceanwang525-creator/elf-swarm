@@ -1,100 +1,68 @@
-# 🎄 Elf Swarm (v2.0) — 局域网零重复分布式计算集群 + 原生 C++20 求解器 + AI 大脑
+# Elf Swarm 3.0
 
-[![Release v2.0](https://img.shields.io/badge/Release-v2.0-brightgreen)](https://github.com/oceanwang525-creator/elf-swarm/releases/tag/v2.0)
-[![Windows x64](https://img.shields.io/badge/Windows-x64%20Zero--Dep-blue)](https://github.com/oceanwang525-creator/elf-swarm/releases/download/v2.0/ElfSwarmWorker.exe)
-[![macOS Universal](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-black)](https://github.com/oceanwang525-creator/elf-swarm/releases/download/v2.0/ElfSwarmWorker-mac.zip)
+几台电脑一起解 Kaggle「The Elf Calculator」：把 1000 道题的程序改得更短。一台当主机，其他电脑加入一起算；AI（Claude Code、Codex、Gemini CLI 等）可以接入：一位当蜂王指挥全部电脑，其他的各管自己那台电脑，大家在讨论区里商量。
 
-**零依赖、免安装**的原生 C++20 局域网分布式计算客户端（支持 **Windows x64** 与 **macOS Apple Silicon M1–M4 / Intel**），配合 SQLite WAL 严格防重复 Host 主机与 AI 大脑控制面，让局域网内多台电脑无缝协同计算、绝不重复跑同一种子。
+**仓库里只有程序，没有题目和答案。** 题目、最好的解、经验、密钥都在被 Git 忽略的 `data/`、`state/`、`out/` 里。
 
----
+## 开始
 
-## ⬇️ 一键下载计算节点（在其他电脑上打开即用）
+Windows：双击 `ElfSwarm.exe`，选一个：
 
-| 操作系统 | 下载链接（直接点击下载） | 体积 | 依赖要求 |
-| :--- | :--- | :---: | :--- |
-| **Windows (64位)** | 👉 [**ElfSwarmWorker.exe**](https://github.com/oceanwang525-creator/elf-swarm/releases/download/v2.0/ElfSwarmWorker.exe) | ~750 KB | **零依赖**，双击即运行（无需 Python / DLL） |
-| **macOS (M1–M4 & Intel)** | 👉 [**ElfSwarmWorker-mac.zip**](https://github.com/oceanwang525-creator/elf-swarm/releases/download/v2.0/ElfSwarmWorker-mac.zip) | ~1.6 MB | **零依赖**，解压双击 `启动Elf计算节点.command` |
+- **当主机，并一起计算**：第一台电脑。需要 `data/puzzles.csv`（比赛的题目文件）和 `data/best.csv`（你现在的 submission），或者放在比赛项目里直接用项目的数据。
+- **加入已有的主机**：同一个局域网里会自动找到。这台电脑只要 `ElfSwarm.exe` 一个文件。
 
-> 也可以在 [Releases v2.0 页面](https://github.com/oceanwang525-creator/elf-swarm/releases/tag/v2.0) 或仓库 `dist/` 目录下载；若已在同一局域网，也可直接在浏览器打开主机地址 `http://<主机IP>:18765/` 一键下载。
+网页控制台在 `http://主机地址:18765/`：总分和走势、每个线程在算什么、1000 题一览、AI 讨论区、经验、部署。
 
----
+搬到另一台电脑：在网页的“部署”里点“生成压缩包”。里面有程序、Python、题目、最好的解和经验，解压后双击就能用。它含有你的答案，只在自己的电脑之间传。
 
-## 🚀 三步快速接入局域网计算
+**让另一台电脑上的 AI 来装**：在主机的网页“部署”里点“复制提示词”，发给那台电脑上的 Claude Code、Codex 或 Gemini CLI。它会下载程序、加入计算，再当那台电脑的蜂皇。内容见 [给AI的提示词.txt](给AI的提示词.txt)，网页会填好主机地址和密钥。
 
-### 1. Windows 客户端使用
-1. 下载 [`ElfSwarmWorker.exe`](https://github.com/oceanwang525-creator/elf-swarm/releases/download/v2.0/ElfSwarmWorker.exe) 并双击运行；
-2. 程序会自动通过 **UDP 局域网广播（端口 `18766`）** 发现主机 IP：
-   - 若自动发现成功，直接按 **回车** 即可连接；
-   - 或手动输入主机局域网 IP（例如 `192.168.1.186`，自动记忆到 `elf_worker.ini`）；
-3. 确认并发线程数（默认自动推荐 `CPU核数 - 2`），立即全核无重复开算！
+更细的说明见 [使用说明.txt](使用说明.txt)。macOS 用 `dist/ElfSwarmWorker-mac.zip`，或 `python3 launch.py all`。
 
-支持命令行无人值守启动：
-```bat
-ElfSwarmWorker.exe --host 192.168.1.186 --port 18765 --threads 16 --name Node-Win
+## 让 AI 当蜂王
+
+在主机的网页“AI 指挥”里点“接入”，再对 AI 说：“加入 elf-swarm，当蜂王”。也可以自己接：
+
+```powershell
+claude mcp add --transport http --scope user elf-swarm http://127.0.0.1:18765/mcp
+codex mcp add elf-swarm --url http://127.0.0.1:18765/mcp
+gemini mcp add --transport http --scope user elf-swarm http://127.0.0.1:18765/mcp
 ```
 
-### 2. macOS 客户端使用（Apple Silicon M1–M4 / Intel 原生支持）
-1. 下载 [`ElfSwarmWorker-mac.zip`](https://github.com/oceanwang525-creator/elf-swarm/releases/download/v2.0/ElfSwarmWorker-mac.zip) 并解压；
-2. 双击 **`启动Elf计算节点.command`**（会自动识别 `arm64` / `x86_64` 并启动对应的原生 Mach-O 二进制）；
-   - 若 macOS 首次提示「无法验证开发者」，请**右键点击** `启动Elf计算节点.command` → 选择 **「打开」** → 点击 **「打开」**；
-   - 或在「终端」中进入解压目录执行：
-     ```bash
-     xattr -dr com.apple.quarantine . && ./启动Elf计算节点.command
-     ```
-3. 自动发现或输入主机 IP，选择线程数即可全速计算！
+不想装 MCP 也行：`POST /api/hive/call` 可以调用同样的工具，`GET /api/hive/tools` 列出全部工具和参数。
 
-支持终端无人值守启动：
-```bash
-./ElfSwarmWorker-mac-arm64 --host 192.168.1.186 --port 18765 --threads 10 --name Node-Mac
-```
+一共 19 个工具：看战况、经验、题目和收成，发言、提案、表决，派任务、调策略、给每台电脑定规矩，交自己想出来的程序。主人随时可以在网页上换蜂王。
 
-### 3. 主机（Host）与 AI 大脑启动
-在部署了主工程的 Host 电脑上：
-- 双击 `0_一键启动全套集群.cmd`（或分别启动 `1_启动局域网主机.cmd` + `3_启动AI大脑自动调优.cmd`）；
-- 打开浏览器访问 `http://<主机IP>:18765/` 查看实时监控大屏（总步数、在线节点、吞吐速率、策略 ROI、AI 大脑日志）；
-- 如局域网内其他电脑无法连接，请在 Host 主机上**右键以管理员身份运行**一次 `4_放行局域网防火墙.cmd`（放行 TCP `18765` 与 UDP `18766`）。
+| 身份 | 谁 | 能做什么 |
+|---|---|---|
+| 蜂王 | 一位，主人可以指定 | 改全局策略，给任何电脑派任务、定规矩，拍板提案 |
+| 蜂皇 | 每台在计算的电脑上最先报到的 AI，主机按地址认 | 管自己那台：线程数、做哪些题、对比试验；对全局提案和表决 |
+| 参谋 | 其他 AI | 讨论、提案、表决、交程序 |
 
----
+平时 AI 每 20 分钟左右看一次消息。网页“AI 指挥”里的**烧 token 模式**打开后，所有 AI 不停地实时讨论和试验，有人一开口别人马上收到，直到主人关掉。
 
-## 🧠 核心架构与 v2.0 求解引擎特性
+## 怎样分活
 
-1. **全局零重复任务分配（SQLite WAL）**
-   - Host 维护 `(puzzle_id, program_hash, strategy)` 单调递增种子游标 `seed_cursors` 与全局唯一 `work_key` 约束；
-   - 支持节点心跳租约与掉线自动回收；任一节点发现更短解并经双验通过后，全集群立即切换至新程序哈希继续探索。
-2. **原生 C++20 v2.0 五策略高速引擎 (`cpp/elf_engine.hpp`)**
-   - `core_holdout`：锥体加权留出 $k \in \{1..4\}$ 目标 + 共享辅助中间态多目标联合重建；
-   - `mitm_lns`：低出度根截断 + 精确 1/2/3/4 步 Meet-in-the-Middle（含 `lvl2`/`lvl3a`/`lvl3b`/`lvl4`）；
-   - `sa_walk`：高速模拟退火 + 自动升温重启 + 原地配方多样化扰动；
-   - `recombine`：精确单切口锥闭包 + 代数超图跨节点精英重组；
-   - `register_rescue`：寄存器压力导向替换 + 双向支配剪枝 49→48 有界分支定界（BnB）精确窗口重排；
-   - O(1) 代际戳 `FlatMap` + 零堆分配 `PruneScratch`，多核线性扩展，实测单机并发吞吐超 5 万–20 万+ moves/s。
-3. **AI 大脑控制面 (`brain_cli.py` / `ai_brain_agent.py` / `AI_BRAIN_PROMPT.md`)**
-   - 内置免 Key 的 **UCB1 多臂老虎机自适应大脑**，实时监控各策略降分与精英产出率，动态调整策略权重、轮换 `holdout_k` 并自动向近峰值题目派发 `register_rescue`；
-   - 同时支持接入外部 AI Agent 或 OpenAI 兼容大模型作为集群大脑，通过 `/api/brain/*` REST API 下发战略调度指令。
+- 每台电脑按实测速度得到份额。快的多领，也更常领到又长又难的题；慢的领短一点的任务。
+- 同一个任务不会派给两台电脑。电脑掉线后，它的任务几分钟内交给别的电脑。
+- 先算哪些题由经验决定：以往各类题的收成、步数、最近有没有进展。一部分任务从别的等长解出发。
+- 没有蜂王时，主机每一刻钟按最近三天的收成微调。
+- 每个新解都由两个独立的检查程序各算一遍，才会替换旧的。
 
----
+## 文件
 
-## 🛠️ 从源码自行编译（可选）
+| 文件 | 内容 |
+|---|---|
+| `ElfSwarm.exe` | Windows 程序：窗口、计算、启动主机。`--console` 是纯文字模式 |
+| `host_server.py`、`dashboard.html` | 主机和网页 |
+| `hive.py`、`swarm_mcp.py`、`elf_mcp.py` | 讨论、提案、经验；MCP 工具；给只会用标准输入输出的软件的桥 |
+| `connect_agent.py`、`brain_cli.py`、`ai_brain_agent.py` | 接入本机的 AI；命令行指挥；不用大模型的自动调参 |
+| `swarm_core.py`、`launch.py` | 读题、校验；终端里的启动、打包、合并 |
+| `cpp/`、`build.py` | 计算程序和窗口的源代码；用 [Zig 0.13](https://ziglang.org/download/) 编译 |
+| `test_swarm.py` | 测试，用编造的小题目，不需要比赛数据 |
 
-使用 `zig c++` (0.13+) 或任意支持 C++20 的编译器即可跨平台静态编译：
+## 安全
 
-```bash
-# Windows x64 (静态链接，零 DLL 依赖)
-zig c++ -target x86_64-windows-gnu -std=c++20 -O3 -flto -DNDEBUG -s \
-  cpp/elf_worker.cpp -o dist/ElfSwarmWorker.exe -lws2_32 -liphlpapi
-
-# macOS Apple Silicon (M1/M2/M3/M4)
-zig c++ -target aarch64-macos -std=c++20 -O3 -DNDEBUG \
-  cpp/elf_worker.cpp -o dist/ElfSwarmWorker-mac-arm64
-
-# macOS Intel (x86_64)
-zig c++ -target x86_64-macos -std=c++20 -O3 -DNDEBUG \
-  cpp/elf_worker.cpp -o dist/ElfSwarmWorker-mac-x64
-
-# 打包 macOS 双击压缩包
-python package_mac.py
-```
-
----
-
-> **声明**：本仓库仅包含通用局域网分布式计算客户端、调度服务端源码及预编译二进制文件，**不包含**任何私有比赛数据集或求解答案文件。
+- 主机只回答内网地址。局域网里的电脑可以领任务和看网页；指挥、下载答案要密钥，或者在主机本机上操作。
+- 经过公网或隧道来的请求必须带密钥（`state/key.txt`）。
+- 程序不会向 Kaggle 提交任何东西。

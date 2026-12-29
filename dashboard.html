@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elf 蜂群</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2l15.6 9v18L20 38 4.4 29V11z' fill='%23e2931b'/%3E%3Cpath d='M20 14l5.2 3v6L20 26l-5.2-3v-6z' fill='%23fffaee'/%3E%3C/svg%3E">
+<style>
+:root { color-scheme: light; --bg:#f4f5f8; --card:#fff; --line:#e1e5ec; --soft:#eef1f6; --text:#191d26; --dim:#606a7c; --accent:#2370cd; --on:#fff; --track:#d9e6f7; --good:#0b7a1c; --warn:#9a6200; --bad:#c63334; --dot-good:#0aac23; --dot-warn:#e59a05; --dot-bad:#dc3c3d; --honey:#e2931b; --honey-soft:#fdf1da; --honey-text:#8a5600;
+  --s0:#e3e7ee; --s1:#b6d5f8; --s2:#84b9f3; --s3:#519ced; --s4:#2370cd; --s5:#1757ac; --s6:#0e3d7e; --shade:0 1px 2px rgba(20,28,45,.05), 0 6px 20px rgba(20,28,45,.05); }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#14171d; --card:#1d2129; --line:#2d333e; --soft:#262c36; --text:#eceef3; --dim:#9aa4b5; --accent:#4b9bf0; --on:#0d1420; --track:#26364b; --good:#5fd079; --warn:#f0b95b; --bad:#f58a8b; --dot-good:#2fc24c; --dot-warn:#f0ac3c; --dot-bad:#eb6263; --honey:#f0ac3c; --honey-soft:#382c17; --honey-text:#f5c777;
+  --s0:#323945; --s1:#0f3f7f; --s2:#1757ac; --s3:#257de0; --s4:#519ced; --s5:#84b9f3; --s6:#cce3fd; --shade:none; } }
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 16px; font-weight: 650; }
+h3 { font-size: 15px; font-weight: 650; }
+a { color: var(--accent); }
+.dim { color: var(--dim); } .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.small { font-size: 13px; } .num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top > div { max-width: 1440px; margin: 0 auto; padding: 10px 24px 0; display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.logo { width: 34px; height: 34px; flex: none; margin-bottom: 10px; }
+h1 { font-size: 18px; font-weight: 700; margin-bottom: 10px; white-space: nowrap; }
+nav { display: flex; gap: 2px; margin: 0 auto 0 12px; overflow-x: auto; scrollbar-width: none; }
+nav button { border: 0; background: none; border-radius: 8px 8px 0 0; padding: 8px 14px 15px; color: var(--dim); position: relative; white-space: nowrap; }
+nav button:hover { color: var(--text); background: var(--soft); }
+nav button[aria-selected=true] { color: var(--text); font-weight: 650; }
+nav button[aria-selected=true]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+nav .badge { background: var(--accent); color: var(--on); border-radius: 9px; font-size: 12px; font-weight: 600; padding: 1px 7px; margin-left: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 4px 14px; font-size: 14px; white-space: nowrap; }
+.pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--dot-good); }
+.pill.warn::before { background: var(--dot-warn); } .pill.bad::before { background: var(--dot-bad); }
+.pill.warn, .pill.bad { color: var(--text); }
+.top .right { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+
+main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 60px; }
+.panel { display: grid; gap: 16px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.even { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+.even, .pairs { gap: 16px; align-items: start; }
+.stack { display: grid; gap: 16px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; box-shadow: var(--shade); }
+.head { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.head > :last-child:not(:first-child) { margin-left: auto; }
+
+button { font: inherit; font-size: 14px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
+button.main:hover { filter: brightness(1.08); }
+button:disabled { opacity: .55; cursor: default; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); }
+input, textarea, select { font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; width: 100%; }
+textarea { resize: vertical; min-height: 84px; }
+label { font-size: 13px; color: var(--dim); display: grid; gap: 4px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .row > input { flex: 1; width: auto; min-width: 180px; }
+.seg { display: inline-flex; background: var(--soft); border-radius: 9px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 3px 12px; border-radius: 7px; color: var(--dim); }
+.seg button[aria-pressed=true] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(20,28,45,.14); }
+code { font: 13px/1.55 "Cascadia Mono", Consolas, ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+details summary { cursor: pointer; color: var(--dim); font-size: 14px; } details[open] > summary { margin-bottom: 10px; }
+.wide { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--dim); font-weight: 500; font-size: 13px; padding: 4px 12px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; } td.n, th.n { text-align: right; }
+.bar { display: block; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; } .bar > i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); }
+
+/* the score and the way to the goal */
+.hero { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr); gap: 20px 32px; padding: 24px 26px 20px; }
+#score { font-size: clamp(48px, 6vw, 68px); font-weight: 700; line-height: 1.12; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-self: center; }
+.tile { background: var(--bg); border-radius: 12px; padding: 12px 16px; min-width: 0; }
+.tile b { display: block; font-size: 25px; font-weight: 650; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.route { grid-column: 1 / -1; margin: 6px 0 0; padding: 0; list-style: none; display: flex; position: relative; }
+.route li { flex: 1; position: relative; text-align: center; font-size: 13px; color: var(--dim); padding-top: 26px; min-width: 0; }
+.route li::before { content: ""; position: absolute; top: 7px; left: -50%; width: 100%; height: 6px; background: var(--track); }
+.route li:first-child::before { display: none; }
+.route li > i { position: absolute; top: 7px; left: -50%; height: 6px; width: calc(var(--part, 0) * 100%); background: var(--accent); transition: width .8s; }
+.route li::after { content: ""; position: absolute; z-index: 1; top: 2px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--card); border: 3px solid var(--track); }
+.route li.done::after { background: var(--accent); border-color: var(--accent); }
+.route li.next::after { border-color: var(--accent); }
+.route b { display: block; color: var(--text); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.route .left { color: var(--accent); font-weight: 600; }
+
+/* score over time */
+.curve { position: relative; height: 270px; } .curve svg { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.curve text { font-size: 12px; fill: var(--dim); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 6px 22px rgba(10,15,28,.2); padding: 7px 11px; font-size: 13px; line-height: 1.5; white-space: nowrap; }
+.tip b { font-size: 15px; }
+#tip { position: fixed; }
+
+/* what is being computed */
+.pc + .pc { margin-top: 18px; } .pc > .row { margin-bottom: 9px; gap: 4px 10px; }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.chip { text-align: left; background: var(--bg); border: 1px solid transparent; border-radius: 9px; padding: 6px 10px 9px; min-width: 0; }
+.chip > span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.chip b { font-weight: 650; font-variant-numeric: tabular-nums; } .chip em { font-style: normal; font-size: 12px; color: var(--dim); white-space: nowrap; }
+.chip .bar { height: 5px; margin-top: 5px; } .chip .bar > i { transition: width .5s linear; }
+.list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.list li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; } .list li:first-child { border-top: 0; padding-top: 0; }
+.list .big { font-weight: 650; font-variant-numeric: tabular-nums; }
+.empty { color: var(--dim); font-size: 14px; padding: 6px 0; }
+
+/* computers */
+.pcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; margin: 14px 0; } .facts div { min-width: 0; font-size: 13px; color: var(--dim); } .facts b { display: block; font-size: 19px; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.35; }
+
+/* puzzles */
+.kind { margin-top: 20px; } .kind:first-child { margin-top: 0; }
+.cells { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
+.cells i { width: 15px; height: 15px; border-radius: 4px; background: var(--s0); cursor: pointer; }
+.cells i:hover { outline: 2px solid var(--text); outline-offset: 1px; } .cells i.on { outline: 2px solid var(--text); outline-offset: 1px; animation: beat 1.8s ease-in-out infinite; } .cells i.sel { box-shadow: 0 0 0 3px var(--honey); }
+@keyframes beat { 50% { outline-color: transparent; } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--dim); align-items: center; } .legend span { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 14px; height: 14px; border-radius: 4px; }
+.sticky { position: sticky; top: 78px; }
+
+/* the council */
+#feed { height: min(62vh, 640px); overflow-y: auto; display: grid; align-content: start; gap: 14px; padding-right: 8px; }
+.msg { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 11px; }
+.msg > i { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); color: var(--dim); display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 650; grid-row: span 2; }
+.msg.owner > i { background: var(--accent); color: var(--on); } .msg.queen > i { background: var(--honey); color: #2b1b00; } .msg.win > i { background: var(--dot-good); color: #fff; } .msg.alarm > i { background: var(--dot-bad); color: #fff; }
+.msg p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; } .msg.quiet p { color: var(--dim); font-size: 14px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 5px; padding: 0 7px; background: var(--soft); color: var(--dim); } .tag.queen { background: var(--honey-soft); color: var(--honey-text); }
+.item { border-top: 1px solid var(--line); padding: 13px 0; } .item:first-child { border-top: 0; padding-top: 0; } .item:last-child { padding-bottom: 0; }
+.steps { counter-reset: s; display: grid; gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; } .steps li { counter-increment: s; position: relative; padding-left: 36px; min-height: 26px; } .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 25px; height: 25px; border-radius: 50%; background: var(--track); color: var(--text); font-weight: 650; font-size: 14px; display: grid; place-items: center; }
+
+@media (max-width: 1080px) { .two, .hero { grid-template-columns: minmax(0, 1fr); } .sticky { position: static; } }
+@media (max-width: 720px) {
+  .top > div { padding: 8px 14px 0; } nav { order: 3; width: 100%; margin: 0; } nav button { padding: 6px 12px 12px; } main { padding: 14px 14px 48px; } .card { padding: 15px 16px; } .hero { padding: 18px 16px 16px; }
+  .top .right { margin-left: auto; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .route li:not(.next):not(:last-child) span, .route li:not(.next):not(:last-child) b { visibility: hidden; } .route .left { white-space: nowrap; margin: 0 -24px; display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1.5l16 9.25v18.5L20 38.5 4 29.25V10.75z" fill="var(--honey)"/><g fill="#ffe2a0" fill-opacity=".75"><path d="M20 5.2l4.3 2.5v5L20 15.2l-4.3-2.5v-5zM29.6 10.8l4.3 2.5v5l-4.3 2.5-4.3-2.5v-5zM29.6 21.8l4.3 2.5v3.6l-4.3 2.5-4.3-2.5v-3.6zM20 25l4.3 2.5v5L20 35l-4.3-2.5v-5zM10.4 21.8l4.3 2.5v3.6l-4.3 2.5-4.3-2.5v-3.6zM10.4 10.8l4.3 2.5v5l-4.3 2.5-4.3-2.5v-5z"/></g><path d="M20 15l4.3 2.5v5L20 25l-4.3-2.5v-5z" fill="#fffaee"/></svg>
+  <h1>Elf 蜂群</h1>
+  <nav role="tablist" aria-label="页面"></nav>
+  <div class="right"><span id="state" class="pill warn" role="status">正在连接</span><button id="pause" hidden></button></div>
+</div></header>
+
+<main>
+  <div class="panel" id="home" role="tabpanel" aria-label="总览">
+    <section class="card hero">
+      <div>
+        <p class="dim">当前总分（1000 题的总步数，越少越好）</p>
+        <div id="score">…</div>
+        <p id="delta" class="dim"></p>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <ol class="route" id="route" aria-label="离目标还有多远"></ol>
+    </section>
+    <div class="two">
+      <div class="stack">
+        <section class="card">
+          <div class="head"><h2>总分走势</h2><button class="link small" id="as-table"></button><div class="seg" id="ranges" role="group" aria-label="时间范围"></div></div>
+          <div class="curve" id="curve"></div>
+          <div class="wide" id="curve-table" hidden style="max-height:270px;overflow-y:auto"></div>
+        </section>
+        <section class="card">
+          <div class="head"><h2>正在计算</h2><span class="dim small" id="live-sum"></span></div>
+          <div id="live"></div>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card" id="queue-card" hidden>
+          <div class="head"><h2>安排好的任务</h2><span class="dim small">蜂王或主人派的，优先做</span></div>
+          <div id="queue"></div>
+        </section>
+        <section class="card">
+          <div class="head"><h2>最近找到的更短的解</h2></div>
+          <ul class="list" id="wins"></ul>
+        </section>
+        <section class="card" id="news-card" hidden>
+          <div class="head"><h2>动态</h2><button class="link small" id="to-hive">看全部</button></div>
+          <ul class="list" id="news"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="pcs" role="tabpanel" aria-label="电脑" hidden>
+    <div class="pcs" id="workers"></div>
+    <section class="card">
+      <div class="head"><h2>怎么分活</h2></div>
+      <p class="dim" style="max-width:110ch">每台电脑按实测速度分到份额：算得快的多领，也更常领到又长又难的题；慢的领短一点的任务。蜂王可以给某台电脑另外定规矩，你在上面也可以暂停一台，或限制它的线程数。</p>
+      <div class="wide" style="margin-top:14px"><table><thead><tr><th>做法</th><th style="min-width:140px">算力占比</th><th class="n">批数</th><th class="n">省下的步数</th><th class="n">新的等长解</th></tr></thead><tbody id="strategies"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="panel" id="puzzles" role="tabpanel" aria-label="题目" hidden>
+    <div class="two">
+      <section class="card">
+        <div class="head"><h2>1000 题</h2><div class="seg" id="modes" role="group" aria-label="颜色表示什么"></div></div>
+        <div class="legend" id="legend" style="margin-bottom:18px"></div>
+        <div id="map"></div>
+      </section>
+      <div class="stack sticky">
+        <section class="card">
+          <div class="head"><h2>看一道题</h2></div>
+          <form class="row" id="find"><input id="which" inputmode="numeric" placeholder="题号，例如 865" aria-label="题号"><button>查看</button></form>
+          <div id="detail" style="margin-top:14px"><p class="empty">点一个格子，看它的情况。</p></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="hive" role="tabpanel" aria-label="AI 指挥" hidden>
+    <section class="card" id="locked" hidden>
+      <div class="head"><h2>讨论和指挥要用密钥</h2></div>
+      <p class="dim" style="margin-bottom:12px">密钥在主机那台电脑的 state 文件夹里，文件名 key.txt；在主机上打开网页时，“部署”里也能看到。</p>
+      <form id="unlock" class="row" style="max-width:520px"><input id="key" type="password" aria-label="密钥" autocomplete="off"><button class="main">打开</button></form>
+    </section>
+    <div class="two" id="council" hidden>
+      <section class="card">
+        <div class="head"><h2>讨论区</h2><button id="burn" aria-pressed="false"></button></div>
+        <p class="dim small" id="burn-note" style="margin-bottom:12px"></p>
+        <div id="feed" tabindex="0" aria-label="讨论区"></div>
+        <form id="say" class="row" style="margin-top:14px"><input id="words" aria-label="以主人的身份说话" placeholder="以主人的身份说话，所有 AI 都能看到"><button class="main">发送</button></form>
+      </section>
+      <div class="stack">
+        <section class="card" id="props" hidden><div class="head"><h2>等你拍板的提案</h2></div><div id="proposals"></div></section>
+        <section class="card"><div class="head"><h2>蜂王、蜂皇和参谋</h2></div><div id="agents"></div></section>
+        <section class="card">
+          <div class="head"><h2>让 AI 接入</h2></div>
+          <div id="own-agents"></div>
+          <details style="margin-top:12px"><summary>自己动手接（任何支持 MCP 的软件）</summary><div class="stack" style="gap:10px" id="by-hand"></div></details>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="lessons" role="tabpanel" aria-label="经验" hidden>
+    <section class="card">
+      <div class="head"><h2>跑出来的经验</h2><button id="add-lesson" hidden>记一条经验</button></div>
+      <p class="dim" style="max-width:110ch">这些来自以往所有的运行记录，主机派活时已经用上：哪类题多算、从哪个解出发。蜂王接入时会先读它们，也会把新发现记在这里。</p>
+      <form id="lesson-form" class="stack" style="gap:12px;margin-top:16px;max-width:680px" hidden>
+        <div class="seg" id="lesson-kinds" role="group" aria-label="哪种经验"></div>
+        <label>一句话<input id="lesson-title" maxlength="80"></label>
+        <label>具体情况，最好带上数字<textarea id="lesson-text" maxlength="2000"></textarea></label>
+        <div class="row"><button class="main">记下来</button><button type="button" id="lesson-cancel">取消</button><span id="lesson-error" class="bad small" role="status"></span></div>
+      </form>
+    </section>
+    <div class="even" id="lesson-list"></div>
+    <section class="card"><div class="head"><h2>各类题的收成</h2><span class="dim small" id="gain-note"></span></div><div class="wide"><table><thead><tr><th>题型</th><th></th><th class="n">题数</th><th class="n">总步数</th><th class="n">从公开水平省下</th><th style="min-width:130px">现在的算力占比</th><th class="n">派过的批数</th></tr></thead><tbody id="gains"></tbody></table></div></section>
+  </div>
+
+  <div class="panel" id="deploy" role="tabpanel" aria-label="部署" hidden>
+    <div class="pairs">
+      <section class="card" style="grid-column:1/-1">
+        <div class="head"><h2>让那台电脑上的 AI 来装</h2><button class="main" id="invite-copy">复制提示词</button></div>
+        <p class="dim">把这段话发给另一台电脑上的 Claude Code、Codex 或 Gemini CLI。它会下载程序、让那台电脑加入计算，再当那台电脑的蜂皇：管好自己那台，和蜂王商量。</p>
+        <details style="margin-top:12px"><summary>看看内容</summary><pre id="invite" tabindex="0" style="white-space:pre-wrap;max-height:380px;overflow:auto;margin:10px 0 0;font:inherit;font-size:13px"></pre></details>
+        <p class="dim small" id="invite-note" role="status" style="margin-top:10px"></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>让另一台电脑加入这台主机</h2></div>
+        <p class="dim">两台电脑在同一个局域网里时用这个。那边不用装任何东西，也不需要题目文件。</p>
+        <ol class="steps">
+          <li>在那台电脑上下载 <a href="/download/ElfSwarm.exe">ElfSwarm.exe</a>（Mac：<a href="/download/ElfSwarmWorker-mac.zip">ElfSwarmWorker-mac.zip</a>）。那边的浏览器打开 <b class="num" id="page-there"></b> 就能看到这个网页。</li>
+          <li>双击运行。Windows 如果提示“已保护你的电脑”，点“更多信息”，再点“仍要运行”。</li>
+          <li>选“加入”。同一个局域网里会自动找到主机，找不到就填 <b class="num" id="addr"></b>。</li>
+        </ol>
+        <p class="dim small" style="margin-top:14px">连不上时，在这台主机的 ElfSwarm 窗口里点“允许别的电脑连接”，Windows 会问一次管理员权限。</p>
+      </section>
+      <section class="card" id="pack-card">
+        <div class="head"><h2>整套带到另一台电脑</h2></div>
+        <p class="dim">那台电脑不在同一个局域网时用这个，它会自己当主机。压缩包里有程序、Python、题目、现在最好的解和全部经验，解压后双击 ElfSwarm.exe 就能开始。</p>
+        <div class="row" style="margin-top:16px"><button class="main" id="pack">生成压缩包</button><span id="packed" class="small" role="status"></span></div>
+        <p class="dim small" style="margin-top:14px">里面有你的比赛答案，只在自己的电脑之间传，不要公开。</p>
+      </section>
+      <section class="card" id="files">
+        <div class="head"><h2>两台主机之间换解</h2></div>
+        <div id="share-box">
+          <p class="dim">自动：两边都填同一个云盘同步文件夹（坚果云、OneDrive 之类），各自找到的更短的解会自动交换，读到的都先校验。</p>
+          <form class="row" id="share" style="margin-top:10px"><input id="folder" aria-label="共享文件夹" placeholder="例如 D:\坚果云\elf，留空就是不用"><button>保存</button></form>
+          <p id="shared" class="small dim" role="status" style="margin-top:6px;min-height:20px"></p>
+        </div>
+        <p class="dim">手动：把一边的解文件下载下来，到另一边合并。只会换成更短的，不会变差。</p>
+        <div class="row" style="margin-top:10px"><button id="save">下载最好的解</button><button id="merge">合并一个解文件…</button><input id="file" type="file" accept=".csv" hidden></div>
+        <p id="merged" class="small dim" role="status" style="margin-top:6px;min-height:20px"></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>不在一个局域网，也想连这台主机</h2></div>
+        <p class="dim">在两台电脑上装 Tailscale 并登录同一个账号，加入时填主机的 Tailscale 地址就行，不需要密钥。经过公网地址或隧道连接时要带密钥。</p>
+        <div id="key-box" hidden style="margin-top:12px"><p class="dim small" style="margin-bottom:6px">密钥能指挥整个蜂群，不要发给别人。</p><div class="row"><code id="key-text" style="flex:1">••••••••••••••••</code><button id="key-show">显示</button></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+"use strict";
+const HOST = "__HOST_IP__", PORT = "__HOST_PORT__";
+const STRATEGY = { core_holdout: ["拆开重建", "重建"], mitm_lns: ["局部重算", "局部"], sa_walk: ["模拟退火", "退火"], recombine: ["拼接旧解", "拼接"], register_rescue: ["装进寄存器", "装寄存器"] };
+const KIND = { i60: "随机 60 位", mix60: "混合 60 位", i50: "随机 50 位", mix50: "混合 50 位", i40: "随机 40 位", mix40: "混合 40 位", done: "接近极限" };
+let key = "__KEY__" || localStorage.getItem("elf-key") || "", own = null, open = null, S = null, H = null, P = null, last = 0, tab = "home", range = "all", mode = "saved", chosen = 0, table = false;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k !== undefined && k !== null)); return e; };
+const svg = (tag, a, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in a) e.setAttribute(k, a[k]); if (text !== undefined) e.textContent = text; return e; };
+const n = x => Math.round(Number(x || 0)).toLocaleString("en-US");
+const wan = x => x >= 1e8 ? (x / 1e8).toFixed(1) + " 亿" : x >= 1e4 ? (x / 1e4).toFixed(1) + " 万" : n(x);
+const pct = x => x > 0 && x < .01 ? "<1%" : Math.round(x * 100) + "%";
+const two = x => String(x).padStart(2, "0");
+const clock = t => { const d = new Date(t * 1000); return two(d.getHours()) + ":" + two(d.getMinutes()); };
+const day = t => { const d = new Date(t * 1000); return d.getMonth() + 1 + "/" + d.getDate(); };
+const ago = t => { const s = Date.now() / 1000 - t; return s < 60 ? "刚刚" : s < 3600 ? Math.floor(s / 60) + " 分钟前" : s < 86400 ? Math.floor(s / 3600) + " 小时前" : Math.floor(s / 86400) + " 天前"; };
+const short = id => String(id).replace(/^scored_0*/, "");
+const strategy = (s, k = 0) => (STRATEGY[s] || [s, s])[k];
+const button = (text, cls, f) => { const b = el("button", cls, text); b.type = "button"; b.onclick = f; return b; };
+const bar = part => { const b = el("i", "bar"), i = el("i"); i.style.width = Math.min(100, Math.max(0, part * 100)) + "%"; b.append(i); return b; };
+const cell = (x, cls) => x instanceof Node && x.tagName === "TD" ? x : el("td", cls, x);
+const share = part => el("td", "", pct(part), bar(part));
+function rows(box, list, empty) { box.replaceChildren(...list.map(r => el("tr", "", ...r.map(c => Array.isArray(c) ? cell(...c) : cell(c))))); if (!list.length) { const td = el("td", "empty", empty); td.colSpan = 9; box.append(el("tr", "", td)); } }
+// Changes the children of a box to those of a list, and keeps the elements that stay, so that focus and motion do not get lost.
+function sync(box, list, keyOf, make, change) {
+  const have = new Map([...box.children].map(c => [c.dataset.key, c])), now = list.map(x => { const k = String(keyOf(x)), e = have.get(k) || make(x); e.dataset.key = k; have.delete(k); change(e, x); return e; });
+  for (const e of have.values()) e.remove();
+  now.forEach((e, i) => { if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null); });
+}
+async function ask(path, body, more = {}) {
+  const r = await fetch(path, { method: body === undefined ? "GET" : "POST", cache: "no-store", headers: { ...(key ? { "X-Elf-Key": key } : {}), ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...more.headers }, body: body === undefined ? undefined : more.raw ? body : JSON.stringify(body) });
+  if (r.status === 401 || r.status === 403) { const e = new Error("locked"); e.locked = true; throw e; }
+  return r.json();
+}
+const order = async o => { const r = await ask("/api/hive/order", o); if (!r.ok) alert(r.error); await refresh(); return r; };
+function segments(box, list, get, set) {
+  box.replaceChildren(...list.map(([k, text]) => { const b = button(text, "", () => { set(k); for (const x of box.children) x.setAttribute("aria-pressed", x === b); }); b.setAttribute("aria-pressed", get() === k); return b; }));
+}
+
+// ---- pages
+const TABS = { home: "总览", pcs: "电脑", puzzles: "题目", hive: "AI 指挥", lessons: "经验", deploy: "部署" };
+for (const [k, text] of Object.entries(TABS)) {
+  const b = button(text, "", () => show(k)); b.id = "tab-" + k; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", k);
+  b.onkeydown = e => { const all = Object.keys(TABS), i = all.indexOf(k) + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0); if (all[i] && all[i] !== k) { show(all[i]); $("tab-" + all[i]).focus(); } };
+  document.querySelector("nav").append(b);
+}
+function show(k) {
+  tab = TABS[k] ? k : "home";
+  for (const t in TABS) { $(t).hidden = t !== tab; const b = $("tab-" + t); b.setAttribute("aria-selected", t === tab); b.tabIndex = t === tab ? 0 : -1; }
+  $("tab-" + tab).scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab);
+  $("tip").hidden = true;
+  refresh();
+}
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+// ---- overview
+function showState() {
+  const on = S.workers.filter(w => w.status === "online"), paused = S.policy.paused;
+  $("state").className = "pill" + (paused || !on.length ? " warn" : "");
+  $("state").textContent = paused ? "已全部暂停" : on.length ? `${on.length} 台电脑在算` : "没有电脑在算";
+  $("pause").textContent = paused ? "继续计算" : "全部暂停"; $("pause").className = paused ? "main" : "";
+  $("score").textContent = n(S.current_score); document.title = n(S.current_score) + " · Elf 蜂群";
+  const start = H && H.start;
+  $("delta").replaceChildren(S.saved_24h ? el("b", "good", `24 小时省了 ${n(S.saved_24h)} 步`) : "24 小时内还没有省步", start && start > S.current_score ? `，从公开水平起共省 ${n(start - S.current_score)} 步` : "");
+  const queen = open && hiveNow ? hiveNow.queen : "";
+  sync($("tiles"), [["在算的电脑", on.length, `${n(S.active_threads)} 个线程`], ["每秒尝试", wan(S.avg_moves_per_sec), "最近 10 分钟平均"], ["做完的任务", wan(S.done_tasks), S.injected_pending ? `还排着 ${n(S.injected_pending)} 批` : `找到过 ${n(S.recent_wins.length ? S.workers.reduce((a, w) => a + w.total_wins, 0) : 0)} 次更短的解`], ["蜂王", queen || "空缺", queen ? "AI 正在指挥" : "主机按收成自动分配"]],
+    x => x[0], x => el("div", "tile", el("span", "dim small", x[0]), el("b"), el("span", "dim small")), (e, x) => { e.children[1].textContent = x[1]; e.children[1].title = x[1]; e.children[2].textContent = x[2]; });
+
+  $("live-sum").textContent = S.running.length ? `${S.running.length} 个线程，进度条走满就交一次结果` : "";
+  const groups = new Map(); for (const r of S.running) { r.t0 = performance.now() - r.passed * 1000; (groups.get(r.worker) || groups.set(r.worker, []).get(r.worker)).push(r); }
+  sync($("live"), [...groups], g => g[0], () => el("div", "pc", el("div", "row", el("h3"), el("span", "dim small")), el("div", "chips")), (e, [name, list]) => {
+    const w = S.workers.find(w => w.name === name) || {};
+    e.querySelector("h3").textContent = name; e.querySelector(".row span").textContent = `${list.length} 个线程，占全队算力 ${pct(w.share || 0)}`;
+    sync(e.querySelector(".chips"), list, r => r.slot, () => { const b = button("", "chip", () => pick(b.puzzle)); b.append(el("span", "", el("b"), el("em")), bar(0)); return b; }, (b, r) => {
+      const i = b.querySelector(".bar > i"); if (b.t0 && Math.abs(b.t0 - r.t0) > 1500) i.style.transition = "none";
+      b.puzzle = +short(r.puzzle_id); b.t0 = r.t0; b.seconds = r.seconds; b.querySelector("b").textContent = b.puzzle; b.querySelector("em").textContent = strategy(r.strategy, 1); move(b); void i.offsetWidth; i.style.transition = "";
+      b.setAttribute("aria-label", `题 ${b.puzzle}，${KIND[r.class] || r.class}，${strategy(r.strategy)}${r.tag ? "，" + r.tag : ""}`); b.title = b.getAttribute("aria-label");
+    });
+  });
+  if (!S.running.length) $("live").replaceChildren(el("p", "empty", paused ? "已暂停，点右上角“继续计算”。" : on.length ? "电脑在线，正在等下一批任务。" : "还没有电脑在算。在这台电脑上打开 ElfSwarm.exe，或者到“部署”里让别的电脑加入。"));
+
+  $("queue-card").hidden = !S.queue.length;
+  sync($("queue"), S.queue, q => [q.tag, q.actor, q.strategy, q.worker, q.seconds].join("|"), () => el("div", "item", el("div", "row", el("b"), el("span", "dim small num")), el("i", "bar", el("i")), el("p", "dim small")), (e, q) => {
+    const done = q.total - q.remaining; e.querySelector("b").textContent = q.tag || "没有标签"; e.querySelector(".row span").textContent = `${n(done)} / ${n(q.total)} 批`; e.querySelector(".row span").style.marginLeft = "auto";
+    e.querySelector(".bar > i").style.width = 100 * done / Math.max(1, q.total) + "%"; e.querySelector("p").textContent = `${q.actor} 安排，${n(q.puzzles)} 题，${strategy(q.strategy)}，每批 ${q.seconds} 秒${q.worker ? "，只给 " + q.worker : ""}`;
+  });
+  $("wins").replaceChildren(...S.recent_wins.slice(0, 10).map(w => el("li", "", el("span", "dim small", w.ts.slice(5, 10).replace("-", "/").replace(/^0/, ""), el("br"), w.ts.slice(11, 16)), el("div", "", button("题 " + short(w.puzzle_id), "link", () => pick(+short(w.puzzle_id))), el("div", "dim small", `${w.worker_name}，${strategy(w.strategy)}`)), el("span", "big good", `${w.old_steps} → ${w.new_steps}`))));
+  if (!S.recent_wins.length) $("wins").append(el("p", "empty", "这台主机开始运行以来还没有。现在的解已经很短，省一步要试很多批。"));
+
+  // computers
+  $("workers").replaceChildren(...S.workers.map(w => {
+    const on = w.status === "online", r = w.rule, gpu = String(w.gpu_name || "").replace(/^NVIDIA (GeForce )?/, "").replace(/^None$/, ""), state = !on ? ["离线", "tag"] : r.paused ? ["已暂停", "tag"] : ["在算", "tag"];
+    const limits = [r.max_threads !== null && r.max_threads !== undefined ? `最多 ${r.max_threads} 线程` : "", ...r.strategies.map(s => strategy(s)), ...r.classes.map(c => KIND[c] || c)].filter(Boolean);
+    const card = el("section", "card", el("div", "head", el("h2", "", w.name), el("span", on && !r.paused ? "pill" : on ? "pill warn" : "pill bad", state[0])),
+      el("p", "dim small", `${w.cpu_cores || w.threads} 线程的处理器${gpu ? "，" + gpu : ""}${on ? "" : "，" + ago(w.last_heartbeat) + "离开"}`),
+      el("div", "facts", el("div", "", el("b", "", `${w.active_threads}/${w.threads}`), "用的线程"), el("div", "", el("b", "", w.measured ? w.speed.toFixed(2) : "–"), w.measured ? "每线程速度" : "正在测速"), el("div", "", el("b", "", on ? pct(w.share) : "–"), "占全队算力"), el("div", "", el("b", "", wan(w.total_tasks)), "做完的任务"), el("div", "", el("b", w.total_wins ? "good" : "", n(w.total_wins)), "找到更短的解"), el("div", "", el("b", "", wan(w.total_moves)), "尝试次数")),
+      bar(on ? w.share : 0));
+    if (limits.length) card.append(el("p", "warn small", "规矩：" + limits.join("，") + (r.note ? `（${r.note}）` : "")));
+    if (open) {
+      const box = el("div", "row"); box.style.marginTop = "14px";
+      box.append(button(r.paused ? "让它继续" : "暂停这台", r.paused ? "main" : "", () => order({ do: "set_worker", worker: w.name, paused: !r.paused })),
+        button("限制线程…", "", () => { const x = prompt(`${w.name} 最多用几个线程？留空表示不限制。`, r.max_threads ?? ""); if (x === null) return; order(x.trim() === "" ? { do: "set_worker", worker: w.name, reset: true, paused: !!r.paused, strategies: r.strategies, classes: r.classes } : { do: "set_worker", worker: w.name, max_threads: +x }); }));
+      card.append(box);
+    }
+    return card;
+  }));
+  if (!S.workers.length) $("workers").append(el("section", "card", el("p", "empty", "还没有电脑接入。"), button("看看怎么加入", "main", () => show("deploy"))));
+  const sw = S.policy.strategy_weights, st = Object.values(sw).reduce((a, b) => a + +b, 0) || 1;
+  rows($("strategies"), Object.keys(sw).sort((a, b) => sw[b] - sw[a]).map(k => { const c = S.strategy_stats[k] || {}; return [strategy(k), share(sw[k] / st), [n(c.tasks), "n"], [n(c.saved), "n" + (c.saved ? " good" : "")], [n(c.elites), "n"]]; }), "");
+}
+function move(b) { b.querySelector(".bar > i").style.width = Math.min(100, (performance.now() - b.t0) / 10 / Math.max(1, b.seconds)) + "%"; }
+setInterval(() => { if (tab === "home" && !document.hidden) for (const b of document.querySelectorAll(".chip")) move(b); }, 500);
+
+function showHistory() {
+  const list = [["公开水平", H.start], ...H.goals.list], now = H.score; let next = list.findIndex(g => now > g[1]); if (next < 0) next = list.length;
+  $("route").replaceChildren(...list.map(([name, v], i) => {
+    const from = i ? list[i - 1][1] : v, part = i ? Math.max(0, Math.min(1, (from - now) / Math.max(1, from - v))) : 0, li = el("li", i < next ? "done" : i === next ? "next" : "", el("i"), el("span", "", name), el("b", "", n(v)), i === next ? el("span", "left", `还差 ${n(now - v)} 步`) : "");
+    li.firstChild.style.setProperty("--part", part); return li;
+  }));
+  $("route").title = H.goals.note || "";
+  drawCurve();
+}
+function drawCurve() {
+  const box = $("curve"), W = box.clientWidth, T = 270, m = { l: 62, r: 14, t: 16, b: 26 };
+  if (!H || !W || table) return;
+  const now = Date.now() / 1000, from = range === "day" ? now - 86400 : range === "week" ? now - 7 * 86400 : H.points[0][0], before = H.points.filter(p => p[0] < from).pop();
+  const pts = [...(before ? [[from, before[1]]] : []), ...H.points.filter(p => p[0] >= from)], v = pts.map(p => p[1]), goal = H.goals.list.find(g => g[1] < H.score);
+  let lo = Math.min(...v), hi = Math.max(...v); if (range !== "day" && goal) lo = Math.min(lo, goal[1]);
+  const pad = Math.max(3, (hi - lo) * .08); lo -= pad; hi += pad;
+  const t0 = pts[0][0], t1 = Math.max(now, t0 + 60), x = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r), y = s => m.t + (hi - s) / (hi - lo) * (T - m.t - m.b);
+  const g = svg("svg", { viewBox: `0 0 ${W} ${T}`, role: "img", tabindex: 0, "aria-label": `总分从 ${n(v[0])} 降到 ${n(v[v.length - 1])}` });
+  let step = 10 ** Math.floor(Math.log10((hi - lo) / 4)); step = Math.max(1, [1, 2, 5, 10].map(k => k * step).find(k => (hi - lo) / k <= 5) || step * 10);
+  for (let s = Math.ceil(lo / step) * step; s <= hi; s += step) g.append(svg("line", { x1: m.l, x2: W - m.r, y1: y(s), y2: y(s), stroke: "var(--line)" }), svg("text", { x: m.l - 9, y: y(s) + 4, "text-anchor": "end" }, n(s)));
+  const span = (t1 - t0) / 3600, hours = [1, 2, 3, 4, 6, 12, 24, 48, 72, 168, 336, 720].find(h => span / h <= Math.max(2, W / 110)) || 1440, first = new Date(t0 * 1000); first.setMinutes(0, 0, 0); if (hours >= 24) first.setHours(0); else first.setHours(Math.floor(first.getHours() / hours) * hours);
+  for (let t = first / 1000; t <= t1; t += hours * 3600) if (x(t) >= m.l + 12 && x(t) <= W - m.r - 14) g.append(svg("text", { x: x(t), y: T - 7, "text-anchor": "middle" }, hours >= 24 || new Date(t * 1000).getHours() === 0 ? day(t) : clock(t)));
+  let d = `M${x(pts[0][0])} ${y(pts[0][1])}`; for (const p of pts.slice(1)) d += `H${x(p[0])}V${y(p[1])}`; d += `H${x(t1)}`;
+  g.append(svg("path", { d: d + `V${T - m.b}H${x(pts[0][0])}Z`, fill: "var(--accent)", "fill-opacity": .1 }));
+  for (const [name, s] of H.goals.list) if (s > lo && s < hi) g.append(svg("line", { x1: m.l, x2: W - m.r, y1: y(s), y2: y(s), stroke: "var(--dim)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }), svg("text", { x: m.l + 8, y: y(s) - 6 }, `${name} ${n(s)}`));
+  g.append(svg("path", { d, fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  const end = svg("circle", { cx: x(t1), cy: y(H.score), r: 4.5, fill: "var(--accent)", stroke: "var(--card)", "stroke-width": 2 }), line = svg("line", { y1: m.t, y2: T - m.b, stroke: "var(--dim)", visibility: "hidden" }), dot = svg("circle", { r: 4.5, fill: "var(--accent)", stroke: "var(--card)", "stroke-width": 2, visibility: "hidden" });
+  g.append(end, line, dot);
+  const tip = el("div", "tip"); tip.hidden = true;
+  let at = pts.length - 1;
+  const look = t => {
+    t = Math.max(t0, Math.min(t1, t)); let i = pts.findIndex(p => p[0] > t); i = i < 0 ? pts.length - 1 : Math.max(0, i - 1); at = i;
+    const px = x(t), s = pts[i][1]; for (const [k, a] of [["x1", px], ["x2", px], ["visibility", "visible"]]) line.setAttribute(k, a); for (const [k, a] of [["cx", px], ["cy", y(s)], ["visibility", "visible"]]) dot.setAttribute(k, a);
+    tip.replaceChildren(el("b", "num", n(s)), el("div", "dim", `${day(t)} ${clock(t)}`), el("div", "dim", `从公开水平省 ${n(H.start - s)} 步`)); tip.hidden = false;
+    const w = tip.offsetWidth; tip.style.left = (px + 14 + w > W ? px - 14 - w : px + 14) + "px"; tip.style.top = Math.max(0, Math.min(T - 90, y(s) - 40)) + "px";
+  }, off = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); };
+  g.onpointermove = e => look(t0 + (e.clientX - g.getBoundingClientRect().left - m.l) / (W - m.l - m.r) * (t1 - t0)); g.onpointerleave = off; g.onblur = off;
+  g.onkeydown = e => { const k = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (k) { e.preventDefault(); look(pts[Math.max(0, Math.min(pts.length - 1, at + k))][0] + .01); } };
+  box.replaceChildren(g, tip);
+}
+function showTable() {
+  $("as-table").textContent = table ? "看曲线" : "看数字"; $("curve").hidden = table; $("curve-table").hidden = !table;
+  if (!table) return drawCurve();
+  const t = el("table", "", el("thead", "", el("tr", "", el("th", "", "时间"), el("th", "n", "总分"), el("th", "n", "比上一行省"))), el("tbody")), list = H.points.slice(-400).reverse();
+  rows(t.lastChild, list.map((p, i) => [`${day(p[0])} ${clock(p[0])}`, [n(p[1]), "n"], [list[i + 1] ? n(list[i + 1][1] - p[1]) : "", "n"]]), "还没有记录"); $("curve-table").replaceChildren(t);
+}
+$("as-table").onclick = () => { table = !table; showTable(); };
+segments($("ranges"), [["day", "24 小时"], ["week", "7 天"], ["all", "全部"]], () => range, k => { range = k; table ? showTable() : drawCurve(); });
+new ResizeObserver(() => drawCurve()).observe($("curve"));
+
+// ---- puzzles: [number, class, steps, saved, tasks, tasks since the last improvement, its time, near steps, near registers, other programs]
+const MODES = { saved: ["省下的步数", r => r[3], [0, 1, 3, 5, 7, 10, 14], "从公开水平起省下的步数"], tasks: ["派过的批数", r => r[4], [0, 1, 10, 30, 100, 300, 1000], "这台主机派过的任务批数"], steps: ["步数", r => r[2], [0, 50, 100, 130, 160, 190, 220], "现在最好的解有几步"] };
+segments($("modes"), Object.entries(MODES).map(([k, m]) => [k, m[0]]), () => mode, k => { mode = k; showPuzzles(); });
+function showPuzzles() {
+  if (!P) return;
+  const [, value, bins, what] = MODES[mode], level = x => bins.filter(b => x >= b).length - 1, busy = new Set((S ? S.running : []).map(r => +short(r.puzzle_id)));
+  $("legend").replaceChildren(el("span", "", what), ...bins.map((b, i) => { const s = el("i"); s.style.background = `var(--s${i})`; const to = bins[i + 1]; return el("span", "", s, to === undefined ? `${b} 以上` : to - b === 1 ? String(b) : `${b}–${to - 1}`); }), (() => { const s = el("i"); s.style.outline = "2px solid var(--text)"; s.style.background = "var(--s0)"; return el("span", "", s, "正在算"); })());
+  sync($("map"), Object.keys(KIND).filter(c => P.classes.includes(c)), c => c, c => el("div", "kind", el("div", "row", el("h3", "", KIND[c]), el("span", "dim small")), el("div", "cells")), (e, c) => {
+    const list = P.rows.filter(r => P.classes[r[1]] === c), sum = k => list.reduce((a, r) => a + r[k], 0);
+    e.querySelector(".row span").textContent = `${list.length} 题，${n(sum(2))} 步，省下 ${n(sum(3))} 步。${P.notes[c] || ""}`;
+    sync(e.querySelector(".cells"), list, r => r[0], r => { const i = el("i"); i.r = r; return i; }, (i, r) => { i.r = r; i.style.background = `var(--s${level(value(r))})`; i.className = (busy.has(r[0]) ? "on" : "") + (r[0] === chosen ? " sel" : ""); });
+  });
+}
+$("map").onpointerover = e => { const r = e.target.r, t = $("tip"); if (!r) { t.hidden = true; return; } t.replaceChildren(el("b", "", `题 ${r[0]}`), el("div", "dim", `${KIND[P.classes[r[1]]]}，${r[2]} 步，省下 ${r[3]} 步`), el("div", "dim", `派过 ${n(r[4])} 批${r[6] ? "，上次进展 " + ago(r[6]) : ""}`)); t.hidden = false; const b = e.target.getBoundingClientRect(); t.style.left = Math.min(innerWidth - t.offsetWidth - 10, b.right + 8) + "px"; t.style.top = Math.max(8, b.top - t.offsetHeight - 8) + "px"; };
+$("map").onpointerleave = () => { $("tip").hidden = true; };
+$("map").onclick = e => { if (e.target.r) pick(e.target.r[0]); };
+$("find").onsubmit = e => { e.preventDefault(); const x = parseInt($("which").value.replace(/\D/g, ""), 10); if (x) pick(x); };
+async function pick(id) {
+  chosen = id; if (tab !== "puzzles") show("puzzles");
+  $("which").value = id; showPuzzles();
+  const d = await ask("/api/brain/puzzle/" + id), box = $("detail");
+  if (!d.ok) { box.replaceChildren(el("p", "bad", d.error)); return; }
+  const r = (P ? P.rows : []).find(r => r[0] === id), facts = [["步数", d.current_steps], ["从公开水平省下", r ? r[3] : "–"], ["目标数", d.target_count], ["每个目标", d.per_target], ["派过的批数", n(d.total_leases)], ["其中没有进展的", n(d.leases_since)]];
+  box.replaceChildren(el("h3", "", `题 ${id}　`, el("span", "dim small", KIND[d.class] || d.class)), el("div", "facts", ...facts.map(([k, v]) => el("div", "", el("b", "", String(v)), k))),
+    el("p", "small", `已收集 ${n(d.elites_count)} 个不同的等长解。`, d.best_near_len && d.best_near_peak < 99 ? `有一个 ${d.best_near_len} 步的更短的解，但它要用 ${d.best_near_peak} 个寄存器（只有 ${d.registers} 个），还装不进去。` : d.too_wide.count ? `以往还找到过 ${d.too_wide.count} 个更短的解（最短 ${d.too_wide.steps} 步），但要用超过 ${d.registers} 个寄存器，还装不进去。` : ""));
+  if (d.tries.length) { const t = el("table", "", el("thead", "", el("tr", "", el("th", "", "做法"), el("th", "n", "批数"), el("th", "n", "省步"), el("th", "n", "等长解"))), el("tbody")); rows(t.lastChild, d.tries.map(x => [strategy(x.strategy), [n(x.tasks), "n"], [n(x.saved), "n"], [n(x.elites), "n"]]), ""); t.style.marginTop = "12px"; box.append(t); }
+  if (open) { const b = button("马上多算这题", "main", async () => { b.disabled = true; const a = await order({ do: "assign", puzzles: [id], strategy: ["core_holdout", "mitm_lns", "sa_walk"], times: 10, urgent: true, tag: "主人点名 " + id }); b.textContent = a.ok ? "已排上 30 批，马上开始" : "没有排上"; }); b.style.marginTop = "14px"; box.append(b); }
+}
+
+// ---- the council
+const TALK = { say: "", owner: "", propose: "提案", vote: "表决", decide: "拍板", crown: "蜂王", agent: "人员", order: "命令", win: "战果", worker: "电脑", alarm: "注意", report: "小结", lesson: "经验" };
+let hiveNow = null; const news = [];
+function showHive(h) {
+  hiveNow = h; $("council").hidden = false; $("locked").hidden = true; $("pause").hidden = false; $("add-lesson").hidden = !$("lesson-form").hidden; $("files").hidden = false; $("news-card").hidden = false;
+  sync($("agents"), h.agents, a => a.agent_id, () => el("div", "item row", el("div")), (e, a) => {
+    const t = e.firstChild; t.style.flex = "1";
+    t.replaceChildren(el("b", "", a.name), " ", el("span", a.queen ? "tag queen" : "tag", a.queen ? "蜂王" : a.keeps.length ? "蜂皇，管 " + a.keeps.join("、") : "参谋"), el("div", "dim small", `${a.model ? a.model + "，" : ""}${a.here ? "在场，最近 " + clock(a.last_seen) : "不在场，" + ago(a.last_seen)}`), a.about ? el("div", "small", a.about) : "");
+    if (e.queen !== a.queen || !e.children[1]) { e.queen = a.queen; if (e.children[1]) e.children[1].remove(); e.append(button(a.queen ? "收回" : "设为蜂王", "", async () => { await ask("/api/hive/crown", { agent: a.queen ? "" : a.agent_id }); hive(); })); }
+  });
+  if (!h.agents.length) $("agents").replaceChildren(el("p", "empty", "还没有 AI 接入。没有蜂王时，主机按最近的收成自动分配算力。"));
+  $("burn").textContent = h.live ? "关掉烧 token 模式" : "开启烧 token 模式"; $("burn").className = h.live ? "main" : ""; $("burn").setAttribute("aria-pressed", h.live);
+  $("burn-note").textContent = h.live ? "烧 token 模式开着：所有 AI 不停地讨论和试验，有人一开口别人马上收到。很费额度，不用时记得关。" : "蜂王、蜂皇、参谋、主人和主机都在这里说话。平时 AI 每 20 分钟左右看一次；开启烧 token 模式后会不停地实时讨论。";
+  const keeps = Object.fromEntries(h.agents.filter(a => a.keeps.length).map(a => [a.name, "蜂皇"]));
+  const badge = $("tab-hive"); badge.replaceChildren(TABS.hive, h.proposals.length ? el("span", "badge", String(h.proposals.length)) : "");
+  $("props").hidden = !h.proposals.length;
+  sync($("proposals"), h.proposals, p => p.id, p => { const e = el("div", "item", el("b", "", `${p.id}. ${p.title}`), el("div", "dim small"), el("p", "small", p.reason || "")), r = el("div", "row"); r.style.marginTop = "10px"; for (const [text, yes] of [["批准", true], ["不采纳", false]]) r.append(button(text, yes ? "main" : "", async () => { const a = await ask("/api/hive/decide", { proposal: p.id, approve: yes }); if (!a.ok) alert(a.error); hive(); })); e.append(r); return e; }, (e, p) => { e.children[1].textContent = `${p.who} 提出，${p.yes} 赞成，${p.no} 反对，通过后执行 ${p.orders} 条命令`; });
+  const feed = $("feed"), low = !last || feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80, quiet = ["worker", "report", "order", "agent", "lesson"];
+  for (const e of h.feed) {
+    if (e.id <= last) continue;
+    last = e.id; const queen = e.who === h.queen && h.queen;
+    feed.append(el("div", `msg ${e.kind}${queen ? " queen" : ""}${quiet.includes(e.kind) ? " quiet" : ""}`, el("i", "", e.who.slice(0, 1).toUpperCase()), el("div", "small", el("b", "", e.who), " ", queen ? el("span", "tag queen", "蜂王") : keeps[e.who] ? el("span", "tag", "蜂皇") : "", TALK[e.kind] && !(queen && e.kind === "crown") ? el("span", "tag", TALK[e.kind]) : "", el("span", "dim", `　${e.to_whom ? "对 " + e.to_whom + "　" : ""}${clock(e.at)}`)), el("p", "", e.text)));
+    if (["worker", "report", "order", "alarm", "crown", "decide", "agent"].includes(e.kind)) news.unshift(e);
+  }
+  while (feed.children.length > 400) feed.firstChild.remove();
+  if (low && h.feed.length) feed.scrollTop = feed.scrollHeight;
+  news.length = Math.min(news.length, 8); $("news").replaceChildren(...news.map(e => { const p = el("span", "", el("b", "", e.who), "　", e.text.length > 150 ? e.text.slice(0, 150) + "……" : e.text); p.style.gridColumn = "2 / -1"; return el("li", "", el("span", "dim small", clock(e.at)), p); }));
+  if (!news.length) $("news").append(el("p", "empty", "还没有动静。"));
+}
+async function hive() {
+  if (open === false) return;
+  try { showHive(await ask("/api/hive/state?after=" + last)); open = true; if (tab === "hive" && last) { const f = $("feed"); if (!f.seen) { f.seen = true; f.scrollTop = f.scrollHeight; } } }
+  catch (e) { if (!e.locked) throw e; open = false; $("locked").hidden = false; $("council").hidden = true; $("files").hidden = true; }
+}
+$("to-hive").onclick = () => show("hive");
+$("say").onsubmit = async e => { e.preventDefault(); const t = $("words").value.trim(); if (t) { await ask("/api/hive/say", { text: t }); $("words").value = ""; hive(); } };
+$("unlock").onsubmit = e => { e.preventDefault(); key = $("key").value.trim(); localStorage.setItem("elf-key", key); open = null; refresh(); };
+$("burn").onclick = async () => {
+  const on = !hiveNow.live;
+  if (on && !confirm("开启后，所有接入的 AI 会不停地讨论和试验，直到你关掉，很快会用掉不少额度。开启吗？")) return;
+  await ask("/api/hive/live", { on }); invite = null; hive();
+};
+$("pause").onclick = async () => { await ask("/api/hive/pause", { paused: !S.policy.paused }); refresh(); };
+
+// ---- this computer: agents, package, shared folder
+async function settings() {
+  if (own === false) return;
+  try { own = await ask("/api/settings"); } catch (e) { if (!e.locked) throw e; own = false; }
+  $("pack-card").hidden = $("share-box").hidden = !own; $("key-box").hidden = !(own && key);
+  const box = $("own-agents");
+  if (!own) { box.replaceChildren(el("p", "dim small", "在主机那台电脑上打开这个网页，可以一键接好那里的 AI 软件。别的电脑上的 AI：在“部署”里复制提示词发给它。")); return; }
+  if (document.activeElement !== $("folder")) $("folder").value = own.share;
+  if (box.busy) return;
+  box.replaceChildren(...own.agents.map(a => { const r = el("div", "item row", el("div", "", el("b", "", a.name), el("div", "small " + (a.connected ? "good" : "dim"), a.connected ? "已接好" : "已安装，还没有接")), button(a.connected ? "断开" : "接入", a.connected ? "" : "main", async e => {
+    box.busy = true; e.target.disabled = true; e.target.textContent = "正在处理……"; const x = await ask("/api/own/connect", { agent: a.name, remove: a.connected }); box.busy = false; await settings();
+    box.append(el("p", "small " + (x.ok ? "good" : "bad"), x.ok ? a.connected ? `${a.name} 已断开。` : `接好了。重新打开 ${a.name}，对它说：“加入 elf-swarm，当蜂王”。` : x.error)); })); r.firstChild.style.flex = "1"; return r; }));
+  if (!own.agents.length) box.append(el("p", "empty", "这台电脑上没有找到 Claude Code、Codex 或 Gemini CLI。装好以后刷新这个网页。"));
+  else box.append(el("p", "dim small", "接好后对它说“加入 elf-swarm，当蜂王”。蜂王只有一位，指挥全部电脑；其他 AI 说“加入 elf-swarm，当蜂皇”，各管自己那台电脑，和蜂王在讨论区商量。"));
+}
+$("pack").onclick = async () => {
+  const b = $("pack"), t = $("packed"); b.disabled = true; t.className = "small dim"; t.textContent = "正在打包，大约 10 秒……";
+  try { const r = await ask("/api/own/package", {}); if (!r.ok) throw new Error(r.error); const a = el("a", "", `下载 ${r.name}（${Math.round(r.size / 1e6)} MB）`); a.href = "/download/package?name=" + encodeURIComponent(r.name); t.replaceChildren(a, el("div", "dim", "也可以直接从这里拷走：" + r.file)); }
+  catch (e) { t.className = "small bad"; t.textContent = "没有打包成功：" + e.message; }
+  b.disabled = false;
+};
+$("share").onsubmit = async e => { e.preventDefault(); const r = await ask("/api/own/share", { folder: $("folder").value }); $("shared").textContent = r.ok ? r.share ? "已保存，半分钟内开始交换。另一台主机也填它那边的同一个文件夹。" : "已保存，不使用共享文件夹。" : r.error; };
+$("merge").onclick = () => $("file").click();
+$("file").onchange = async () => { const f = $("file").files[0]; if (!f) return; $("merged").textContent = "正在校验……"; try { const r = await ask("/api/hive/merge", f, { raw: true, headers: { "Content-Type": "text/csv" } }); $("merged").textContent = r.ok ? r.better ? `合并了 ${r.better} 题，省 ${r.steps} 步。` : "这个文件里没有更短的解。" : r.error; } catch (e) { $("merged").textContent = "没有合并成功。"; } $("file").value = ""; refresh(); };
+$("save").onclick = async () => { const r = await fetch("/download/best.csv", { headers: key ? { "X-Elf-Key": key } : {} }), a = el("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `best_${S.current_score}.csv`; a.click(); };
+$("key-show").onclick = () => { const hide = $("key-text").textContent === key; $("key-text").textContent = hide ? "••••••••••••••••" : key; $("key-show").textContent = hide ? "显示" : "藏起来"; };
+let invite = null;
+async function invitation() { invite = await ask("/api/invite"); $("invite").textContent = invite.text; $("invite-note").textContent = invite.key ? "里面有密钥，只发给自己电脑上的 AI。" : "密钥没有写进去。在主机那台电脑上打开这个网页，复制到的就带密钥。"; }
+$("invite-copy").onclick = async () => {
+  if (!invite) await invitation();
+  let ok = true;
+  try { await navigator.clipboard.writeText(invite.text); }
+  catch { const t = el("textarea"); t.value = invite.text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); ok = document.execCommand("copy"); t.remove(); }          // a page from another computer has no clipboard
+  $("invite-copy").textContent = ok ? "已复制" : "没能复制，请展开后手动选"; setTimeout(() => { $("invite-copy").textContent = "复制提示词"; }, 2500);
+};
+$("addr").textContent = HOST; $("page-there").textContent = `http://${HOST}:${PORT}/`;
+{ const here = `http://127.0.0.1:${PORT}/mcp`, there = `http://${HOST}:${PORT}/mcp`;
+  $("by-hand").append(...[["Claude Code", `claude mcp add --transport http --scope user elf-swarm ${here}`], ["Codex", `codex mcp add elf-swarm --url ${here}`], ["Gemini CLI", `gemini mcp add --transport http --scope user elf-swarm ${here}`], ["另一台电脑上的 AI，要带密钥", `claude mcp add --transport http --scope user elf-swarm ${there} --header "Authorization: Bearer <密钥>"`]].map(([a, b]) => el("div", "", el("p", "small dim", a), el("code", "", b)))); }
+
+// ---- lessons
+const SORTS = { works: ["有效", "good"], fails: ["无效", "bad"], fact: ["事实", "dim"] };
+let sort = "works", replaces = 0;
+segments($("lesson-kinds"), Object.entries(SORTS).map(([k, v]) => [k, v[0]]), () => sort, k => { sort = k; });
+function edit(l) { replaces = l ? l.id : 0; sort = l ? l.kind : "works"; $("lesson-title").value = l ? l.title : ""; $("lesson-text").value = l ? l.text : ""; [...$("lesson-kinds").children].forEach((b, i) => b.setAttribute("aria-pressed", Object.keys(SORTS)[i] === sort)); $("lesson-error").textContent = ""; $("lesson-form").hidden = false; $("add-lesson").hidden = true; $("lesson-title").focus(); }
+$("add-lesson").onclick = () => edit(null); $("lesson-cancel").onclick = () => { $("lesson-form").hidden = true; $("add-lesson").hidden = false; };
+$("lesson-form").onsubmit = async e => { e.preventDefault(); const r = await ask("/api/hive/learn", { kind: sort, title: $("lesson-title").value, text: $("lesson-text").value, replaces }); if (!r.ok) { $("lesson-error").textContent = r.error; return; } $("lesson-cancel").onclick(); lessons(); };
+async function lessons() {
+  const d = await ask("/api/lessons");
+  $("lesson-list").replaceChildren(...Object.entries(SORTS).map(([k, [name]]) => { const list = d.lessons.filter(l => l.kind === k); return el("section", "card", el("div", "head", el("h2", "", name), el("span", "dim small", `${list.length} 条`)), ...list.map(l => el("div", "item", el("h3", "", l.title), el("p", "small", l.text), el("div", "row small dim", `${l.id} 号，${l.who}，${day(l.at)}`, open ? button("更正", "link small", () => edit(l)) : "")))); }));
+  if (!S) return;
+  const cw = S.policy.class_weights, sum = Object.values(cw).reduce((a, b) => a + +b, 0) || 1, saved = c => P ? P.rows.filter(r => P.classes[r[1]] === c).reduce((a, r) => a + r[3], 0) : 0;
+  rows($("gains"), Object.keys(KIND).filter(c => S.class_stats[c]).map(c => { const s = S.class_stats[c]; return [KIND[c], el("td", "dim", P ? P.notes[c] || "" : ""), [n(s.count), "n"], [n(s.steps), "n"], [n(saved(c)), "n good"], share((cw[c] || 0) / sum), [n(s.leases), "n"]]; }), "没有题目。");
+}
+
+// ---- news from the host
+if (location.protocol === "file:") {                                   // opened as a file: there is no host behind it
+  document.querySelector("main").replaceChildren(el("section", "card", el("h2", "", "这个网页要由主机打开"), el("p", "dim", "先运行 ElfSwarm.exe，选“当主机”，网页会自动打开。主机已经在运行时，点下面的地址。"), el("p", "", Object.assign(el("a", "", "http://127.0.0.1:18765/"), { href: "http://127.0.0.1:18765/" }))));
+  document.querySelector("nav").hidden = $("state").hidden = true;
+  throw new Error("no host");
+}
+let again = 0, seen = { score: 0, history: 0, puzzles: 0, lessons: 0, settings: 0 };
+async function refresh() {
+  clearTimeout(again); const now = Date.now();
+  try {
+    S = await ask("/api/brain/state"); await hive();
+    if (!H || S.current_score !== seen.score || now - seen.history > 60000) { H = await ask("/api/history"); seen.history = now; seen.score = S.current_score; showHistory(); }
+    showState();
+    if (["puzzles", "lessons"].includes(tab) && (!P || now - seen.puzzles > 6000)) { P = await ask("/api/puzzles"); seen.puzzles = now; }
+    if (tab === "puzzles") showPuzzles();
+    if (tab === "lessons" && now - seen.lessons > 15000) { seen.lessons = now; await lessons(); }
+    if (["hive", "deploy"].includes(tab) && now - seen.settings > 15000) { seen.settings = now; await settings(); }
+    if (tab === "deploy" && !(invite && invite.key === !!key && (!hiveNow || invite.live === hiveNow.live))) await invitation();
+  } catch (e) { if (!e.locked) { console.warn(e); $("state").className = "pill bad"; $("state").textContent = "连不上主机，正在重试"; } }
+  clearTimeout(again); again = setTimeout(refresh, document.hidden ? 15000 : 3000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+showTable(); show(location.hash.slice(1));
+</script>
+</body>
+</html>

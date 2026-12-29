@@ -1,0 +1,4 @@
+# The host of the swarm on this computer (ElfSwarm.exe starts it)
+[mcp_servers.elf-swarm]
+url = "http://127.0.0.1:18765/mcp"
+tool_timeout_sec = 90

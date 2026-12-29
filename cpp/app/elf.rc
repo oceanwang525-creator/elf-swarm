@@ -1,0 +1,25 @@
+#pragma code_page(65001)
+1 ICON "elf.ico"
+1 24 "elf.manifest"
+1 VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404b0"
+    BEGIN
+      VALUE "FileDescription", "Elf 蜂群"
+      VALUE "ProductName", "Elf 蜂群"
+      VALUE "FileVersion", "3.0"
+      VALUE "ProductVersion", "3.0"
+      VALUE "OriginalFilename", "ElfSwarm.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x804, 1200
+  END
+END

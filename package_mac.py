@@ -18,20 +18,18 @@ xattr -dr com.apple.quarantine "$BIN" 2>/dev/null || true
 exec "$BIN" "$@"
 """
 
-README_MAC = """=== The Elf Calculator 局域网计算节点 (macOS 原生版 v2.0) ===
+README_MAC = """=== Elf 蜂群 3.0，Mac 计算端 ===
 
-内置 Apple Silicon (M1 / M2 / M3 / M4) 与 Intel Mac 双原生 C++20 可执行文件，
-无需安装 Python、Homebrew 或任何第三方依赖！
+让这台 Mac 加入局域网里的主机一起计算。M 系列芯片和 Intel 都行，不用安装 Python、Homebrew 或别的东西。
 
-【使用方法】
-1. 解压本压缩包到任意文件夹；
-2. 双击「启动Elf计算节点.command」即可启动：
-   - 如果 macOS 首次拦截“无法验证开发者”，请**右键**该文件 -> 选择「打开」-> 点击「打开」；
-   - 或在“终端”进入解压目录执行：
-     xattr -dr com.apple.quarantine . && ./启动Elf计算节点.command
-3. 程序会自动在局域网扫描并发现你的 Windows Host 主机 IP：
-   - 直接按回车即可连接（也可手动输入主机 IP，如 192.168.1.186）；
-   - 输入并发线程数（直接回车使用推荐值）即可全核开算！
+1. 把压缩包解压到任意文件夹。
+2. 右键点“启动Elf计算节点.command”，选“打开”，再点一次“打开”。
+   仍被拦截时，打开“终端”，进入这个文件夹，运行：
+   xattr -dr com.apple.quarantine . && ./启动Elf计算节点.command
+3. 它会在局域网里自动找主机，找到后直接按回车；找不到就输入主机的地址（主机网页的“部署”里写着）。
+4. 问线程数时按回车，用推荐的数目。
+
+窗口开着就一直算，按 Ctrl+C 停止。进度和战果在主机的网页上看：http://主机的地址:18765/
 """
 
 

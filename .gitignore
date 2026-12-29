@@ -10,3 +10,13 @@ __pycache__/
 *.pdb
 *.lib
 .DS_Store
+
+# Puzzles, answers and packages with them: never publish
+data/
+out/
+python/
+*.csv
+elf_worker_unsent.jsonl
+
+*.log
+ElfSwarm.new.exe
