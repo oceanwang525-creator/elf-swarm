@@ -1,0 +1,12 @@
+# Runtime state, databases, and local worker config
+state/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+elf_worker.ini
+__pycache__/
+*.pyc
+*.pdb
+*.lib
+.DS_Store
